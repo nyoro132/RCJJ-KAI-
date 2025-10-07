@@ -1,1 +1,1 @@
-# RCJJ-KAI-
+# RCJJ
