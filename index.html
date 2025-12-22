@@ -2,26 +2,24 @@
 <html lang="ja">
 
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>レスキューライン 採点システム（仮完成）</title>
-    <!-- html2pdfライブラリを使用（日本語対応） -->
+
+    <!-- html2pdf（日本語対応用） -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
     <style>
+        /* ========== 基本 ========== */
         body {
             font-family: Arial, sans-serif;
             margin: 20px;
             padding-top: 140px;
-            /* 固定ヘッダーの高さ分だけ余白を追加 */
+            /* 固定ヘッダー分 */
         }
 
         h1,
         h2 {
-            text-align: center;
-        }
-
-        .input-group {
-            margin: 1em 0;
             text-align: center;
         }
 
@@ -30,7 +28,7 @@
         }
 
         input[type="number"] {
-            width: 80px;
+            width: 90px;
             padding: 0.3em;
             font-size: 1em;
         }
@@ -43,18 +41,44 @@
         button {
             font-size: 1em;
             padding: 0.5em 1em;
-            margin: 0.5em;
+            margin: 0.4em;
+            cursor: pointer;
+            touch-action: manipulation;
         }
 
-        .segment,
+        .input-group {
+            margin: 1em 0;
+            text-align: center;
+        }
+
+        /* ========== セクション枠 ========== */
+        .tile,
         .obstacle,
         .rescue {
             border: 1px solid #ccc;
             padding: 1em;
             margin-bottom: 1em;
-            border-radius: 4px;
+            border-radius: 6px;
+            background: #fff;
         }
 
+        /* タイル（チェックポイント区間）状態 */
+        .tile.state-none {
+            border: 1px solid #ccc;
+            background: #fff;
+        }
+
+        .tile.state-arrived {
+            border: 2px solid #4CAF50;
+            background: #f0f8f0;
+        }
+
+        .tile.state-notarrived {
+            border: 2px solid #f44336;
+            background: #fff0f0;
+        }
+
+        /* ========== 障害物/救助レイアウト ========== */
         .obstacle-container,
         .rescue-container {
             display: flex;
@@ -65,11 +89,85 @@
         .obstacle-item,
         .rescue-item {
             border: 1px solid #aaa;
-            border-radius: 4px;
-            padding: 0.5em;
-            margin: 0.5em;
-            min-width: 150px;
+            border-radius: 10px;
+            padding: 0.8em;
+            margin: 0.6em;
+            min-width: 210px;
             text-align: center;
+            background: #fff;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+        }
+
+        /* 障害物：見やすく */
+        .obstacle-item .obs-name {
+            font-size: 1.05em;
+            font-weight: 800;
+            margin-bottom: 8px;
+            line-height: 1.2;
+        }
+
+        .obstacle-item .obs-controls {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 4px;
+        }
+
+        .obstacle-item .count {
+            display: inline-block;
+            min-width: 64px;
+            font-size: 2.1em;
+            font-weight: 900;
+            line-height: 1;
+        }
+
+        .obstacle-item button {
+            font-size: 1.5em;
+            padding: 0.45em 0.85em;
+            border-radius: 12px;
+            border: 1px solid #bbb;
+            background: #f7f7f7;
+        }
+
+        .obstacle-item button:active {
+            transform: scale(0.98);
+        }
+
+        /* 救助：見やすく */
+        .rescue-item .res-name {
+            font-size: 1.05em;
+            font-weight: 800;
+            margin-bottom: 8px;
+            line-height: 1.25;
+        }
+
+        .rescue-item .res-controls {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 6px;
+        }
+
+        .rescue-item .res-count {
+            display: inline-block;
+            min-width: 64px;
+            font-size: 2.1em;
+            font-weight: 900;
+            line-height: 1;
+        }
+
+        .rescue-item button {
+            font-size: 1.5em;
+            padding: 0.45em 0.85em;
+            border-radius: 12px;
+            border: 1px solid #bbb;
+            background: #f7f7f7;
+        }
+
+        .rescue-item button:active {
+            transform: scale(0.98);
         }
 
         #result {
@@ -78,6 +176,7 @@
             padding-top: 1em;
         }
 
+        /* ========== 固定ヘッダー（タイマー） ========== */
         #timer {
             font-size: 1.5em;
             text-align: center;
@@ -107,21 +206,14 @@
             box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
         }
 
-        /* メインコンテンツを固定ヘッダーの下に移動 */
-        body {
-            font-family: Arial, sans-serif;
-            margin: 20px;
-            padding-top: 140px;
-            /* 固定ヘッダーの高さ分だけ余白を追加 */
-        }
-
+        /* 時間切れ点滅 */
         .time-up-flash {
             animation: flashRed 1s infinite;
         }
 
         .time-up-flash #timer {
             background-color: #ff4444 !important;
-            color: white !important;
+            color: #fff !important;
             animation: flashRedTimer 1s infinite;
         }
 
@@ -152,6 +244,38 @@
                 background-color: #ff4444;
             }
         }
+
+        /* ボタン色 */
+        .btn-primary {
+            background: #2196F3;
+            color: #fff;
+            border: none;
+            border-radius: 10px;
+            font-weight: 900;
+        }
+
+        .btn-green {
+            background: #4CAF50;
+            color: #fff;
+            border: none;
+            border-radius: 10px;
+            font-weight: 900;
+        }
+
+        .btn-red {
+            background: #f44336;
+            color: #fff;
+            border: none;
+            border-radius: 10px;
+            padding: 0.35em 0.9em;
+            font-weight: 900;
+        }
+
+        .btn-disabled-look {
+            background: #ccc !important;
+            opacity: 0.6 !important;
+            cursor: not-allowed !important;
+        }
     </style>
 </head>
 
@@ -171,104 +295,168 @@
     <!-- チェックポイント数設定 -->
     <div class="input-group">
         <label for="teamName">チーム名:</label>
-        <input type="text" id="teamName" placeholder="チーム名を入力" style="width: 200px; margin-right: 2em;">
+        <input type="text" id="teamName" placeholder="チーム名を入力" style="width: 220px; margin-right: 2em;" />
+
         <label for="numCheckpoints">チェックポイント数:</label>
-        <input type="number" id="numCheckpoints" min="0" value="0">
+        <input type="number" id="numCheckpoints" min="0" value="0" />
         <button id="setCheckpoints">設定</button>
     </div>
 
     <!-- スタート点獲得ボタン -->
-    <div class="input-group" style="text-align: center; margin: 1.5em 0;">
-        <button id="addStartButton"
-            style="font-size: 1.3em; padding: 0.8em 2em; background-color: #2196F3; color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: bold;">スタート点獲得</button>
+    <div class="input-group" style="margin: 1.2em 0 1.6em;">
+        <button id="addStartButton" class="btn-primary" style="font-size: 1.25em; padding: 0.85em 2.4em;">
+            スタート点獲得
+        </button>
     </div>
 
-    <!-- セグメント入力欄 -->
-    <div id="segments"></div>
+    <!-- タイル点（チェックポイント区間）入力欄 -->
+    <div id="tiles"></div>
 
-    <!-- 障害物カウント入力欄 -->
+    <!-- 障害物 -->
     <h2>障害物カウント</h2>
     <div id="obstacles" class="obstacle">
         <div class="obstacle-container">
+
             <div class="obstacle-item">
-                <div>ギャップ (10点)</div>
-                <button class="obsMinus" data-type="gap">−</button>
-                <span id="gapCount">0</span>
-                <button class="obsPlus" data-type="gap">＋</button>
+                <div class="obs-name">ギャップ <span style="opacity:.8;">(10点)</span></div>
+                <div class="obs-controls">
+                    <button class="obsMinus" data-type="gap">−</button>
+                    <span id="gapCount" class="count">0</span>
+                    <button class="obsPlus" data-type="gap">＋</button>
+                </div>
             </div>
+
             <div class="obstacle-item">
-                <div>スピードバンプ (10点)</div>
-                <button class="obsMinus" data-type="bump">−</button>
-                <span id="bumpCount">0</span>
-                <button class="obsPlus" data-type="bump">＋</button>
+                <div class="obs-name">スピードバンプ <span style="opacity:.8;">(10点)</span></div>
+                <div class="obs-controls">
+                    <button class="obsMinus" data-type="bump">−</button>
+                    <span id="bumpCount" class="count">0</span>
+                    <button class="obsPlus" data-type="bump">＋</button>
+                </div>
             </div>
+
             <div class="obstacle-item">
-                <div>交差点 (10点)</div>
-                <button class="obsMinus" data-type="intersection">−</button>
-                <span id="intersectionCount">0</span>
-                <button class="obsPlus" data-type="intersection">＋</button>
+                <div class="obs-name">交差点 <span style="opacity:.8;">(10点)</span></div>
+                <div class="obs-controls">
+                    <button class="obsMinus" data-type="intersection">−</button>
+                    <span id="intersectionCount" class="count">0</span>
+                    <button class="obsPlus" data-type="intersection">＋</button>
+                </div>
             </div>
+
             <div class="obstacle-item">
-                <div>行き止まり (10点)</div>
-                <button class="obsMinus" data-type="deadend">−</button>
-                <span id="deadendCount">0</span>
-                <button class="obsPlus" data-type="deadend">＋</button>
+                <div class="obs-name">行き止まり <span style="opacity:.8;">(10点)</span></div>
+                <div class="obs-controls">
+                    <button class="obsMinus" data-type="deadend">−</button>
+                    <span id="deadendCount" class="count">0</span>
+                    <button class="obsPlus" data-type="deadend">＋</button>
+                </div>
             </div>
+
             <div class="obstacle-item">
-                <div>傾斜路 (10点)</div>
-                <button class="obsMinus" data-type="ramp">−</button>
-                <span id="rampCount">0</span>
-                <button class="obsPlus" data-type="ramp">＋</button>
+                <div class="obs-name">傾斜路 <span style="opacity:.8;">(10点)</span></div>
+                <div class="obs-controls">
+                    <button class="obsMinus" data-type="ramp">−</button>
+                    <span id="rampCount" class="count">0</span>
+                    <button class="obsPlus" data-type="ramp">＋</button>
+                </div>
             </div>
+
             <div class="obstacle-item">
-                <div>障害物 (20点)</div>
-                <button class="obsMinus" data-type="obstacle">−</button>
-                <span id="obstacleCount">0</span>
-                <button class="obsPlus" data-type="obstacle">＋</button>
+                <div class="obs-name">障害物 <span style="opacity:.8;">(20点)</span></div>
+                <div class="obs-controls">
+                    <button class="obsMinus" data-type="obstacle">−</button>
+                    <span id="obstacleCount" class="count">0</span>
+                    <button class="obsPlus" data-type="obstacle">＋</button>
+                </div>
             </div>
+
             <div class="obstacle-item">
-                <div>シーソー (20点)</div>
-                <button class="obsMinus" data-type="seesaw">−</button>
-                <span id="seesawCount">0</span>
-                <button class="obsPlus" data-type="seesaw">＋</button>
+                <div class="obs-name">シーソー <span style="opacity:.8;">(20点)</span></div>
+                <div class="obs-controls">
+                    <button class="obsMinus" data-type="seesaw">−</button>
+                    <span id="seesawCount" class="count">0</span>
+                    <button class="obsPlus" data-type="seesaw">＋</button>
+                </div>
             </div>
+
         </div>
     </div>
 
-    <!-- 被災者救助入力欄 -->
+    <!-- ゴール点（障害物の下） -->
+    <div class="input-group" style="margin: 0.6em 0 1.6em;">
+        <button id="goalToggleButton" class="btn-primary" style="font-size: 1.25em; padding: 0.85em 2.4em;">
+            ゴール点獲得
+        </button>
+        <div id="goalPointPreview" style="margin-top: 8px; font-weight: 900;">
+            ゴール点: 未確定
+        </div>
+    </div>
+
+    <!-- 被災者救助 -->
     <h2>被災者救助</h2>
     <div id="rescueSection" class="rescue">
         <div class="rescue-container">
+
             <div class="rescue-item">
-                <div>生きている被災者救助成功<br>※最大2体まで (×1.4)</div>
-                <button class="rescueMinus" data-type="alive">−</button>
-                <span id="aliveRescueCount">0</span>
-                <button class="rescuePlus" data-type="alive">＋</button>
+                <div class="res-name">
+                    生きている被災者救助成功<br>
+                    <span style="opacity:.85;">※最大2体まで (×1.4)</span>
+                </div>
+                <div class="res-controls">
+                    <button class="rescueMinus" data-type="alive">−</button>
+                    <span id="aliveRescueCount" class="res-count">0</span>
+                    <button class="rescuePlus" data-type="alive">＋</button>
+                </div>
             </div>
+
             <div class="rescue-item">
-                <div>死亡した被災者救助成功<br>※最大1体まで・生きている被災者2体救助後のみ有効 (×1.4)</div>
-                <button class="rescueMinus" data-type="dead">−</button>
-                <span id="deadRescueCount">0</span>
-                <button class="rescuePlus" data-type="dead">＋</button>
+                <div class="res-name">
+                    死亡した被災者救助成功<br>
+                    <span style="opacity:.85;">※最大1体・生存2体救助後のみ有効 (×1.4)</span>
+                </div>
+                <div class="res-controls">
+                    <button class="rescueMinus" data-type="dead">−</button>
+                    <span id="deadRescueCount" class="res-count">0</span>
+                    <button class="rescuePlus" data-type="dead">＋</button>
+                </div>
             </div>
+
             <div class="rescue-item">
-                <div>救助ゾーン進行停止回数 (-0.05/回)</div>
-                <button class="rescueMinus" data-type="stop">−</button>
-                <span id="rescueStopCount">0</span>
-                <button class="rescuePlus" data-type="stop">＋</button>
+                <div class="res-name">
+                    救助ゾーン進行停止回数<br>
+                    <span style="opacity:.85;">(-0.05/回)</span>
+                </div>
+                <div class="res-controls">
+                    <button class="rescueMinus" data-type="stop">−</button>
+                    <span id="rescueStopCount" class="res-count">0</span>
+                    <button class="rescuePlus" data-type="stop">＋</button>
+                </div>
             </div>
+
         </div>
     </div>
 
-    <!-- 救助成功ボタン（救助できた場合のみ押す） -->
-    <div class="input-group" style="text-align: center;">
-        <button id="addRescueButton">救助できた</button>
+    <!-- 救助完了（トグル式） -->
+    <div class="input-group" style="margin: 1.0em 0 0.6em;">
+        <button id="rescueToggleButton" class="btn-primary" style="font-size: 1.25em; padding: 0.85em 2.4em;">
+            救助完了
+        </button>
     </div>
 
-    <!-- 採点・プラスゴール点獲得・リセットボタン -->
-    <div class="input-group" style="text-align: center;">
+    <!-- 救助倍率の現在値表示 -->
+    <div id="rescueMultiplierBox" style="text-align:center; margin-top: 10px; margin-bottom: 1.6em;">
+        <div style="font-weight: 900; font-size: 1.1em;">
+            現在の救助倍率：<span id="rescueMultiplierValue" style="font-size: 1.6em;">×1.00</span>
+        </div>
+        <div id="rescueMultiplierNote" style="margin-top: 4px; opacity: .75; font-weight: 700;">
+            ※救助完了をONにすると倍率が適用されます
+        </div>
+    </div>
+
+    <!-- 採点/保存/リセット -->
+    <div class="input-group">
         <button id="calcScore">採点</button>
-        <button id="plusGoalButton">プラスゴール点獲得</button>
         <button id="downloadScore" disabled>結果をダウンロード（TXT）</button>
         <button id="downloadPDF" disabled>結果をダウンロード（PDF）</button>
         <button id="resetPartial">部分リセット</button>
@@ -279,448 +467,295 @@
     <div id="result"></div>
 
     <script>
-        // ========================================
-        // タイマー関連の処理
-        // ========================================
+        /******************************************************************
+         * 0) 便利関数（タッチ/クリック共通化）
+         ******************************************************************/
+        function onTap(el, handler) {
+            el.addEventListener('touchstart', function (e) {
+                e.preventDefault();
+                handler();
+            }, { passive: false });
+            el.addEventListener('click', handler);
+        }
+        function pad2(n) { return String(n).padStart(2, '0'); }
 
-        // 競技時間の設定（秒単位）
-        // let totalTime = 10; // デバッグ・テスト用（10秒）
-        let totalTime = 480; // 本番用：8分＝480秒
-
-        // タイマーのインターバルIDを保存する変数（null = 停止中）
+        /******************************************************************
+         * 1) タイマー
+         ******************************************************************/
+        const MATCH_SECONDS = 480; // 8分
+        let totalTime = MATCH_SECONDS;
         let timerInterval = null;
-        // タイマーの表示を更新する関数
-        // 秒数を「分:秒」の形式で画面に表示
+
         function updateTimerDisplay() {
-            let minutes = Math.floor(totalTime / 60); // 分を計算
-            let seconds = totalTime % 60; // 残りの秒数を計算
-
-            // 1桁の場合は0を前に付ける（例：1 → 01）
-            minutes = minutes < 10 ? "0" + minutes : minutes;
-            seconds = seconds < 10 ? "0" + seconds : seconds;
-
-            // 画面のタイマー表示を更新
-            document.getElementById('timer').textContent = "残り時間: " + minutes + ":" + seconds;
+            const minutes = Math.floor(totalTime / 60);
+            const seconds = totalTime % 60;
+            document.getElementById('timer').textContent = `残り時間: ${pad2(minutes)}:${pad2(seconds)}`;
         }
-        // タッチデバイス対応：スタートボタンのタッチイベント
-        document.getElementById('startTimer').addEventListener('touchstart', function (e) {
-            e.preventDefault(); // デフォルトのタッチ動作を無効化
-            startTimer();
-        });
 
-        // マウス・キーボード対応：スタートボタンのクリックイベント
-        document.getElementById('startTimer').addEventListener('click', startTimer);
-
-        // タイマーを開始する関数
         function startTimer() {
-            // 既にタイマーが動いていない場合のみ開始
-            if (timerInterval === null) {
-                // 1秒ごとに実行される処理を設定
-                timerInterval = setInterval(function () {
-                    if (totalTime <= 0) {
-                        // 時間切れの処理
-                        clearInterval(timerInterval); // タイマー停止
-                        timerInterval = null;
-                        document.getElementById('timer').textContent = "時間切れ";
-                        disableInputs(); // 入力制限（実際は制限しない仕様）
-                    } else {
-                        // 1秒減らして表示更新
-                        totalTime--;
-                        updateTimerDisplay();
-                    }
-                }, 1000); // 1000ms = 1秒間隔
-            }
+            if (timerInterval !== null) return;
+            timerInterval = setInterval(() => {
+                if (totalTime <= 0) {
+                    clearInterval(timerInterval);
+                    timerInterval = null;
+                    document.getElementById('timer').textContent = "時間切れ";
+                    document.body.classList.add('time-up-flash');
+                    return;
+                }
+                totalTime--;
+                updateTimerDisplay();
+            }, 1000);
         }
-        // タッチデバイス対応：ストップボタンのタッチイベント
-        document.getElementById('stopTimer').addEventListener('touchstart', function (e) {
-            e.preventDefault();
-            stopTimer();
-        });
 
-        // マウス・キーボード対応：ストップボタンのクリックイベント
-        document.getElementById('stopTimer').addEventListener('click', stopTimer);
-
-        // タイマーを一時停止する関数
         function stopTimer() {
-            if (timerInterval !== null) {
-                clearInterval(timerInterval); // インターバル処理を停止
-                timerInterval = null; // 停止状態にセット
-            }
+            if (timerInterval === null) return;
+            clearInterval(timerInterval);
+            timerInterval = null;
         }
-        // タッチデバイス対応：リセットボタンのタッチイベント
-        document.getElementById('resetTimer').addEventListener('touchstart', function (e) {
-            e.preventDefault();
-            resetTimer();
-        });
 
-        // マウス・キーボード対応：リセットボタンのクリックイベント
-        document.getElementById('resetTimer').addEventListener('click', resetTimer);
-
-        // タイマーをリセットする関数（競技開始前の状態に戻す）
         function resetTimer() {
-            stopTimer(); // タイマーを停止
-            totalTime = 480; // 8分＝480秒に戻す
-            updateTimerDisplay(); // 表示を更新
-            enableInputs(); // 入力を有効化（点滅も解除）
-        }
-        // 時間切れ時の処理（現在の仕様では入力制限はしない）
-        function disableInputs() {
-            // タイマーが切れても操作は継続可能にする仕様
-            // 時間切れ時にbodyに点滅クラスを追加して視覚的に警告
-            document.body.classList.add('time-up-flash');
-        }
-
-        // 入力を有効化し、時間切れの点滅を解除する関数
-        function enableInputs() {
-            let inputs = document.querySelectorAll('input, select, button');
-            inputs.forEach(el => { el.disabled = false; }); // 全ての入力要素を有効化
-
-            // タイマーボタンも有効化
-            document.getElementById('startTimer').disabled = false;
-            document.getElementById('stopTimer').disabled = false;
-            document.getElementById('resetTimer').disabled = false;
-
-            // タイマーリセット時に点滅クラスを削除
+            stopTimer();
+            totalTime = MATCH_SECONDS;
             document.body.classList.remove('time-up-flash');
+            updateTimerDisplay();
         }
-        // ページ読み込み時にタイマー表示を初期化
+
+        onTap(document.getElementById('startTimer'), startTimer);
+        onTap(document.getElementById('stopTimer'), stopTimer);
+        onTap(document.getElementById('resetTimer'), resetTimer);
         updateTimerDisplay();
 
-        // ========================================
-        // 採点システム - 基本変数の定義
-        // ========================================
-
-        // セグメント（チェックポイント間）のデータを保存する配列
-        let segmentsData = [];
-
-        // チェックポイントの数（ユーザーが設定）
+        /******************************************************************
+         * 2) データ（採点状態）
+         ******************************************************************/
+        let segmentsData = []; // { tiles, mistakes, status } status: 'none'|'arrived'|'notarrived'
         let numCheckpoints = 0;
 
-        // 障害物の種類を定義（システムで使用する内部名）
         const obstacleTypes = ["gap", "bump", "intersection", "deadend", "ramp", "obstacle", "seesaw"];
-
-        // 各障害物の得点を定義（ここを変更すると点数が変わる）
-        const obstaclePoints = {
-            gap: 10,          // ギャップ
-            bump: 10,         // スピードバンプ
-            intersection: 10, // 交差点
-            deadend: 10,      // 行き止まり
-            ramp: 10,         // 傾斜路
-            obstacle: 20,     // 障害物
-            seesaw: 20        // シーソー
-        };
-
-        // 各障害物のカウント数を保存するオブジェクト
+        const obstaclePoints = { gap: 10, bump: 10, intersection: 10, deadend: 10, ramp: 10, obstacle: 20, seesaw: 20 };
         let obstacleCounts = {};
+        obstacleTypes.forEach(t => obstacleCounts[t] = 0);
 
-        // 障害物カウントを0で初期化
-        obstacleTypes.forEach(type => { obstacleCounts[type] = 0; });
-
-        // ========================================
-        // スタート点の管理
-        // ========================================
-
-        // スタート点の得点（0または5点）
+        // スタート点
         let startPoint = 0;
-
-        // スタート点獲得状態を管理するフラグ（true=獲得済み, false=未獲得）
         let startPointAcquired = false;
 
-        // ========================================
-        // 被災者救助関連の変数
-        // ========================================
+        // ゴール点（トグル）
+        let goalPoints = 0;
+        let goalPointAcquired = false;
 
-        // 生きている被災者の救助成功回数（最大2体）
+        // 救助
         let aliveRescueCount = 0;
-
-        // 死亡した被災者の救助成功回数（最大1体、生きている被災者2体救助後のみ有効）
         let deadRescueCount = 0;
-
-        // 救助ゾーンでの進行停止回数（マイナス要素）
         let rescueStopCount = 0;
+        let rescueApplied = false; // トグルでON/OFF
 
-        // 「救助できた」ボタンが押されたかどうかのフラグ
-        let rescueApplied = false;
-        // 被災者救助の表示を更新する関数
-        function updateRescueDisplay() {
-            // 各カウントを画面に表示
-            document.getElementById('aliveRescueCount').textContent = aliveRescueCount;
-            document.getElementById('deadRescueCount').textContent = deadRescueCount;
-            document.getElementById('rescueStopCount').textContent = rescueStopCount;
+        // 出力
+        let lastScoreData = "";
+        let lastFinalScore = "0";
+
+        /******************************************************************
+         * 3) ローカルストレージ（タイル/障害物）
+         ******************************************************************/
+        const LS_KEYS = {
+            numCheckpoints: 'numCheckpoints',
+            segmentsData: 'segmentsData',
+            obstacleCounts: 'obstacleCounts'
+        };
+
+        function saveSegments() {
+            localStorage.setItem(LS_KEYS.numCheckpoints, String(numCheckpoints));
+            localStorage.setItem(LS_KEYS.segmentsData, JSON.stringify(segmentsData));
         }
 
-        // ページ読み込み時に被災者救助の表示を初期化
-        updateRescueDisplay();
-
-        // ========================================
-        // ローカルストレージからのデータ復元
-        // ページをリロードしても入力内容を保持する仕組み
-        // ========================================
-
-        // チェックポイント数の復元
-        if (localStorage.getItem('numCheckpoints')) {
-            numCheckpoints = parseInt(localStorage.getItem('numCheckpoints'), 10);
-            document.getElementById('numCheckpoints').value = numCheckpoints;
+        function saveObstacles() {
+            localStorage.setItem(LS_KEYS.obstacleCounts, JSON.stringify(obstacleCounts));
         }
 
-        // セグメントデータの復元
-        if (localStorage.getItem('segmentsData')) {
-            try {
-                segmentsData = JSON.parse(localStorage.getItem('segmentsData'));
-            }
-            catch (e) {
-                segmentsData = []; // エラー時は空配列で初期化
-            }
-        }
-
-        // 障害物カウントの復元
-        if (localStorage.getItem('obstacleCounts')) {
-            try {
-                obstacleCounts = JSON.parse(localStorage.getItem('obstacleCounts'));
-            }
-            catch (e) {
-                // エラー時は何もしない（既に初期化済み）
+        function restoreFromLocalStorage() {
+            const n = localStorage.getItem(LS_KEYS.numCheckpoints);
+            if (n !== null) {
+                numCheckpoints = parseInt(n, 10) || 0;
+                document.getElementById('numCheckpoints').value = numCheckpoints;
             }
 
-            // 画面表示を復元されたデータで更新
-            obstacleTypes.forEach(type => {
-                document.getElementById(type + "Count").textContent = obstacleCounts[type] || 0;
+            const s = localStorage.getItem(LS_KEYS.segmentsData);
+            if (s) {
+                try { segmentsData = JSON.parse(s) || []; }
+                catch { segmentsData = []; }
+            }
+
+            const o = localStorage.getItem(LS_KEYS.obstacleCounts);
+            if (o) {
+                try {
+                    const parsed = JSON.parse(o);
+                    obstacleTypes.forEach(t => obstacleCounts[t] = parsed?.[t] || 0);
+                } catch { /* ignore */ }
+            }
+
+            obstacleTypes.forEach(t => {
+                document.getElementById(t + "Count").textContent = obstacleCounts[t] || 0;
             });
         }
 
-        // ========================================
-        // セグメント生成機能
-        // チェックポイント数に応じて入力欄を動的に生成
-        // ========================================
+        restoreFromLocalStorage();
 
-        function generateSegments(num, data) {
-            const segmentsDiv = document.getElementById('segments');
-            segmentsDiv.innerHTML = ''; // 既存の内容をクリア
+        /******************************************************************
+         * 4) 大ボタンの見た目を揃える共通関数
+         ******************************************************************/
+        function setBigButtonState(buttonEl, acquired, offText, onText) {
+            if (acquired) {
+                buttonEl.classList.remove('btn-primary');
+                buttonEl.classList.add('btn-green');
+                buttonEl.textContent = onText;
+            } else {
+                buttonEl.classList.remove('btn-green');
+                buttonEl.classList.add('btn-primary');
+                buttonEl.textContent = offText;
+            }
+        }
 
-            // セグメント数 = チェックポイント数 + 1（ゴールまでの区間も含むため）
-            const segCount = num + 1;
-            segmentsData = []; // データ配列を初期化
+        /******************************************************************
+         * 5) タイル点生成（到達 + スキップ）
+         ******************************************************************/
+        function kanjiOf(i) {
+            const kanjiNumbers = ["一", "二", "三", "四", "五", "六", "七", "八", "九", "十"];
+            return kanjiNumbers[i] || String(i + 1);
+        }
 
-            // 各セグメントの入力欄を生成
-            for (let i = 0; i < segCount; i++) {
-                // セグメントのラベルテキストを決定
+        function applyTileStyle(tileDiv, status) {
+            tileDiv.classList.remove('state-none', 'state-arrived', 'state-notarrived');
+            if (status === 'arrived') tileDiv.classList.add('state-arrived');
+            else if (status === 'notarrived') tileDiv.classList.add('state-notarrived');
+            else tileDiv.classList.add('state-none');
+        }
+
+        function setTileStatus(index, status, tileDiv) {
+            segmentsData[index].status = status;
+            applyTileStyle(tileDiv, status);
+            saveSegments();
+            updateGoalPreview();
+        }
+
+        function generateTiles(num, savedData) {
+            const tilesDiv = document.getElementById('tiles');
+            tilesDiv.innerHTML = '';
+
+            const tileCount = num + 1;
+            segmentsData = [];
+
+            for (let i = 0; i < tileCount; i++) {
                 let labelText = '';
-                if (i === 0) {
-                    labelText = "【一】までのマス数:";
-                } else if (i < num) {
-                    const kanjiNumbers = ["一", "二", "三", "四", "五", "六", "七", "八", "九", "十"];
-                    labelText = "【" + (kanjiNumbers[i] || i) + "】までのマス数:";
-                } else {
-                    labelText = "ゴールまでのマス数:";
-                }
+                if (i === 0) labelText = "【一】までのタイル数:";
+                else if (i < num) labelText = `【${kanjiOf(i)}】までのタイル数:`;
+                else labelText = "ゴールまでのタイル数:";
 
-                // 保存されたデータがあれば復元、なければデフォルト値を使用
-                const savedTiles = (data[i] && data[i].tiles) ? data[i].tiles : "";
-                const savedMistakes = (data[i] && typeof data[i].mistakes !== 'undefined') ? data[i].mistakes : 0;
-                const savedArrived = (data[i] && typeof data[i].arrived !== 'undefined') ? data[i].arrived : false;
+                const savedTiles = (savedData?.[i]?.tiles ?? "");
+                const savedMistakes = (typeof savedData?.[i]?.mistakes !== 'undefined') ? savedData[i].mistakes : 0;
 
-                // セグメントのコンテナ要素を作成
-                const segDiv = document.createElement('div');
-                segDiv.className = 'segment';
+                let status = 'none';
+                if (typeof savedData?.[i]?.status === 'string') status = savedData[i].status;
+                else if (typeof savedData?.[i]?.arrived === 'boolean') status = savedData[i].arrived ? 'arrived' : 'none';
 
-                // 到着状態に応じてスタイルを設定
-                segDiv.style.border = savedArrived ? '2px solid #4CAF50' : '1px solid #ccc';
-                segDiv.style.backgroundColor = savedArrived ? '#f0f8f0' : 'white';
+                const tileDiv = document.createElement('div');
+                tileDiv.className = 'tile';
+                applyTileStyle(tileDiv, status);
 
-                // ラベル要素を作成
                 const label = document.createElement('label');
                 label.textContent = labelText;
 
-                // マス数入力欄を作成
                 const inputTiles = document.createElement('input');
                 inputTiles.type = 'number';
                 inputTiles.min = '0';
                 inputTiles.value = savedTiles;
                 inputTiles.style.marginRight = '1em';
 
-                // マス数が変更されたときの処理
-                inputTiles.addEventListener('input', function () {
-                    segmentsData[i].tiles = parseInt(inputTiles.value, 10) || 0;
-                    saveSegments(); // ローカルストレージに保存
-                });
-
-                // ミス回数のラベル
                 const labelMistakes = document.createElement('span');
                 labelMistakes.textContent = " ミス回数: ";
 
-                // ミス回数の表示
                 const mistakesDisplay = document.createElement('span');
                 mistakesDisplay.id = "mistakesDisplay_" + i;
-                mistakesDisplay.textContent = savedMistakes;
+                mistakesDisplay.textContent = String(savedMistakes);
 
-                // ミス回数の「＋」ボタン
                 const plusMistake = document.createElement('button');
                 plusMistake.textContent = "＋";
 
-                // タッチデバイス対応
-                plusMistake.addEventListener('touchstart', function (e) {
-                    e.preventDefault();
-                    segmentsData[i].mistakes++;
-                    mistakesDisplay.textContent = segmentsData[i].mistakes;
-                    saveSegments();
-                });
-
-                // マウス・キーボード対応
-                plusMistake.addEventListener('click', function () {
-                    segmentsData[i].mistakes++;
-                    mistakesDisplay.textContent = segmentsData[i].mistakes;
-                    saveSegments();
-                });
-
-                // ミス回数の「−」ボタン
                 const minusMistake = document.createElement('button');
                 minusMistake.textContent = "−";
 
-                // タッチデバイス対応（0以下にはならないよう制限）
-                minusMistake.addEventListener('touchstart', function (e) {
-                    e.preventDefault();
-                    if (segmentsData[i].mistakes > 0) {
-                        segmentsData[i].mistakes--;
-                        mistakesDisplay.textContent = segmentsData[i].mistakes;
-                        saveSegments();
-                    }
-                });
+                const arriveButton = document.createElement('button');
+                arriveButton.textContent = "到達";
+                arriveButton.className = "btn-green";
+                arriveButton.style.marginLeft = '1em';
 
-                // マウス・キーボード対応
-                minusMistake.addEventListener('click', function () {
-                    if (segmentsData[i].mistakes > 0) {
-                        segmentsData[i].mistakes--;
-                        mistakesDisplay.textContent = segmentsData[i].mistakes;
-                        saveSegments();
-                    }
-                });
+                const notArriveButton = document.createElement('button');
+                notArriveButton.textContent = "スキップ";
+                notArriveButton.className = "btn-red";
+                notArriveButton.style.marginLeft = '0.5em';
 
-                // 到着確認ボタンを作成（青色↔緑色の切り替えボタン）
-                const arrivalButton = document.createElement('button');
-                arrivalButton.id = 'arrivalButton_' + i; // 一意のIDを設定
-                arrivalButton.textContent = savedArrived ? "到着済み" : "到着";
-                arrivalButton.style.marginLeft = '1em';
-                arrivalButton.style.backgroundColor = savedArrived ? '#4CAF50' : '#2196F3';
-                arrivalButton.style.color = 'white';
-                arrivalButton.style.border = 'none';
-                arrivalButton.style.padding = '0.3em 0.8em';
-                arrivalButton.style.borderRadius = '4px';
-                arrivalButton.style.cursor = 'pointer';
-                arrivalButton.disabled = false; // 常に押せるようにする
-
-                // タッチデバイス対応
-                arrivalButton.addEventListener('touchstart', function (e) {
-                    e.preventDefault();
-                    toggleArrival(i, segDiv, arrivalButton);
-                });
-
-                // マウス・キーボード対応
-                arrivalButton.addEventListener('click', function () {
-                    toggleArrival(i, segDiv, arrivalButton);
-                });
-
-                // セグメントデータに現在の値を保存
                 segmentsData.push({
                     tiles: parseInt(savedTiles, 10) || 0,
-                    mistakes: parseInt(savedMistakes, 10),
-                    arrived: savedArrived
+                    mistakes: parseInt(savedMistakes, 10) || 0,
+                    status: status
                 });
 
-                // 作成した要素をセグメントコンテナに追加
-                segDiv.appendChild(label);
-                segDiv.appendChild(inputTiles);
-                segDiv.appendChild(labelMistakes);
-                segDiv.appendChild(minusMistake);
-                segDiv.appendChild(mistakesDisplay);
-                segDiv.appendChild(plusMistake);
-                segDiv.appendChild(arrivalButton);
+                inputTiles.addEventListener('input', () => {
+                    segmentsData[i].tiles = parseInt(inputTiles.value, 10) || 0;
+                    saveSegments();
+                    updateGoalPreview();
+                });
 
-                // セグメントコンテナを画面に追加
-                segmentsDiv.appendChild(segDiv);
+                onTap(plusMistake, () => {
+                    segmentsData[i].mistakes++;
+                    mistakesDisplay.textContent = String(segmentsData[i].mistakes);
+                    saveSegments();
+                    updateGoalPreview();
+                });
+
+                onTap(minusMistake, () => {
+                    if (segmentsData[i].mistakes > 0) {
+                        segmentsData[i].mistakes--;
+                        mistakesDisplay.textContent = String(segmentsData[i].mistakes);
+                        saveSegments();
+                        updateGoalPreview();
+                    }
+                });
+
+                onTap(arriveButton, () => setTileStatus(i, 'arrived', tileDiv));
+                onTap(notArriveButton, () => setTileStatus(i, 'notarrived', tileDiv));
+
+                tileDiv.appendChild(label);
+                tileDiv.appendChild(inputTiles);
+                tileDiv.appendChild(labelMistakes);
+                tileDiv.appendChild(minusMistake);
+                tileDiv.appendChild(mistakesDisplay);
+                tileDiv.appendChild(plusMistake);
+                tileDiv.appendChild(arriveButton);
+                tileDiv.appendChild(notArriveButton);
+
+                tilesDiv.appendChild(tileDiv);
             }
 
-            // 生成したセグメントデータをローカルストレージに保存
             saveSegments();
+            updateGoalPreview();
         }
 
-        // セグメントデータをローカルストレージに保存する関数
-        function saveSegments() {
-            localStorage.setItem('numCheckpoints', numCheckpoints);
-            localStorage.setItem('segmentsData', JSON.stringify(segmentsData));
-        }
-
-        // 到着ボタンの状態を切り替える関数（青色↔緑色のトグル）
-        function toggleArrival(index, segDiv, button) {
-            // 到着状態を反転
-            segmentsData[index].arrived = !segmentsData[index].arrived;
-
-            if (segmentsData[index].arrived) {
-                // 到着済み状態にする（緑色）
-                button.textContent = "到着済み";
-                button.style.backgroundColor = '#4CAF50';
-                button.disabled = false; // 押せるようにする
-                segDiv.style.border = '2px solid #4CAF50';
-                segDiv.style.backgroundColor = '#f0f8f0';
-            } else {
-                // 未到着状態にする（青色）
-                button.textContent = "到着";
-                button.style.backgroundColor = '#2196F3';
-                button.disabled = false;
-                segDiv.style.border = '1px solid #ccc';
-                segDiv.style.backgroundColor = 'white';
-            }
-
-            // 変更をローカルストレージに保存
-            saveSegments();
-        }
-
-        // 障害物カウントをローカルストレージに保存する関数
-        function saveObstacles() {
-            localStorage.setItem('obstacleCounts', JSON.stringify(obstacleCounts));
-        }
-
-        // ========================================
-        // チェックポイント設定ボタンのイベント処理
-        // ========================================
-
-        // タッチデバイス対応
-        document.getElementById('setCheckpoints').addEventListener('touchstart', function (e) {
-            e.preventDefault();
+        onTap(document.getElementById('setCheckpoints'), () => {
             numCheckpoints = parseInt(document.getElementById('numCheckpoints').value, 10) || 0;
-            generateSegments(numCheckpoints, segmentsData);
+            generateTiles(numCheckpoints, segmentsData);
         });
 
-        // マウス・キーボード対応
-        document.getElementById('setCheckpoints').addEventListener('click', function () {
-            numCheckpoints = parseInt(document.getElementById('numCheckpoints').value, 10) || 0;
-            generateSegments(numCheckpoints, segmentsData);
-        });
-
-        // ページ読み込み時に保存されたチェックポイントがあれば復元
         if (numCheckpoints > 0) {
-            generateSegments(numCheckpoints, segmentsData);
+            generateTiles(numCheckpoints, segmentsData);
+        } else {
+            updateGoalPreview();
         }
 
-        // ========================================
-        // 障害物カウンターのボタン処理
-        // ========================================
-
-        // 障害物の「＋」ボタンの処理
-        const obsButtonsPlus = document.querySelectorAll('.obsPlus');
-        const obsButtonsMinus = document.querySelectorAll('.obsMinus');
-
-        obsButtonsPlus.forEach(function (btn) {
-            // タッチデバイス対応
-            btn.addEventListener('touchstart', function (e) {
-                e.preventDefault();
-                const type = btn.getAttribute('data-type'); // 障害物の種類を取得
-                obstacleCounts[type] = (obstacleCounts[type] || 0) + 1; // カウントを1増やす
-                document.getElementById(type + "Count").textContent = obstacleCounts[type]; // 表示更新
-                saveObstacles(); // ローカルストレージに保存
-            });
-
-            // マウス・キーボード対応
-            btn.addEventListener('click', function () {
+        /******************************************************************
+         * 6) 障害物カウント（＋−）
+         ******************************************************************/
+        document.querySelectorAll('.obsPlus').forEach(btn => {
+            onTap(btn, () => {
                 const type = btn.getAttribute('data-type');
                 obstacleCounts[type] = (obstacleCounts[type] || 0) + 1;
                 document.getElementById(type + "Count").textContent = obstacleCounts[type];
@@ -728,23 +763,10 @@
             });
         });
 
-        // 障害物の「−」ボタンの処理
-        obsButtonsMinus.forEach(function (btn) {
-            // タッチデバイス対応（0以下にはならないよう制限）
-            btn.addEventListener('touchstart', function (e) {
-                e.preventDefault();
+        document.querySelectorAll('.obsMinus').forEach(btn => {
+            onTap(btn, () => {
                 const type = btn.getAttribute('data-type');
-                if (obstacleCounts[type] > 0) {
-                    obstacleCounts[type]--; // カウントを1減らす
-                    document.getElementById(type + "Count").textContent = obstacleCounts[type];
-                    saveObstacles();
-                }
-            });
-
-            // マウス・キーボード対応
-            btn.addEventListener('click', function () {
-                const type = btn.getAttribute('data-type');
-                if (obstacleCounts[type] > 0) {
+                if ((obstacleCounts[type] || 0) > 0) {
                     obstacleCounts[type]--;
                     document.getElementById(type + "Count").textContent = obstacleCounts[type];
                     saveObstacles();
@@ -752,322 +774,311 @@
             });
         });
 
-        // ========================================
-        // 被災者救助セクションのボタン処理
-        // ========================================
-
-        // 被災者救助の「＋」ボタンの処理
-        const rescuePlusButtons = document.querySelectorAll('.rescuePlus');
-        const rescueMinusButtons = document.querySelectorAll('.rescueMinus');
-
-        rescuePlusButtons.forEach(function (btn) {
-            // タッチデバイス対応
-            btn.addEventListener('touchstart', function (e) {
-                e.preventDefault();
-                const type = btn.getAttribute('data-type'); // 救助の種類を取得
-
-                // 種類別に上限をチェックして増加
-                if (type === "alive" && aliveRescueCount < 2) {
-                    aliveRescueCount++; // 生きている被災者（最大2体）
-                }
-                else if (type === "dead" && deadRescueCount < 1) {
-                    deadRescueCount++; // 死亡した被災者（最大1体）
-                }
-                else if (type === "stop") {
-                    rescueStopCount++; // 進行停止回数（上限なし）
-                }
-                updateRescueDisplay(); // 表示を更新
-            });
-
-            // マウス・キーボード対応
-            btn.addEventListener('click', function () {
-                const type = btn.getAttribute('data-type');
-                if (type === "alive" && aliveRescueCount < 2) { aliveRescueCount++; }
-                else if (type === "dead" && deadRescueCount < 1) { deadRescueCount++; }
-                else if (type === "stop") { rescueStopCount++; }
-                updateRescueDisplay();
-            });
-        });
-
-        // 被災者救助の「−」ボタンの処理
-        rescueMinusButtons.forEach(function (btn) {
-            // タッチデバイス対応（0以下にはならないよう制限）
-            btn.addEventListener('touchstart', function (e) {
-                e.preventDefault();
-                const type = btn.getAttribute('data-type');
-
-                // 種類別に0以下にならないようチェックして減少
-                if (type === "alive" && aliveRescueCount > 0) { aliveRescueCount--; }
-                else if (type === "dead" && deadRescueCount > 0) { deadRescueCount--; }
-                else if (type === "stop" && rescueStopCount > 0) { rescueStopCount--; }
-                updateRescueDisplay();
-            });
-
-            // マウス・キーボード対応
-            btn.addEventListener('click', function () {
-                const type = btn.getAttribute('data-type');
-                if (type === "alive" && aliveRescueCount > 0) { aliveRescueCount--; }
-                else if (type === "dead" && deadRescueCount > 0) { deadRescueCount--; }
-                else if (type === "stop" && rescueStopCount > 0) { rescueStopCount--; }
-                updateRescueDisplay();
-            });
-        });
-        // 被災者救助の表示を更新し、上限時のボタンスタイルを変更する関数
+        /******************************************************************
+         * 7) 救助（表示更新 + 上限見た目）
+         ******************************************************************/
         function updateRescueDisplay() {
-            // カウント表示を更新
-            document.getElementById('aliveRescueCount').textContent = aliveRescueCount;
-            document.getElementById('deadRescueCount').textContent = deadRescueCount;
-            document.getElementById('rescueStopCount').textContent = rescueStopCount;
+            document.getElementById('aliveRescueCount').textContent = String(aliveRescueCount);
+            document.getElementById('deadRescueCount').textContent = String(deadRescueCount);
+            document.getElementById('rescueStopCount').textContent = String(rescueStopCount);
 
-            // 上限に達した場合のボタンスタイル変更
-            const alivePlusButtons = document.querySelectorAll('.rescuePlus[data-type="alive"]');
-            const deadPlusButtons = document.querySelectorAll('.rescuePlus[data-type="dead"]');
-
-            // 生きている被災者のボタンスタイル制御（上限2体）
-            alivePlusButtons.forEach(btn => {
-                if (aliveRescueCount >= 2) {
-                    btn.style.backgroundColor = '#cccccc'; // グレーアウト
-                    btn.style.cursor = 'not-allowed';      // カーソルを禁止マークに
-                    btn.style.opacity = '0.5';             // 半透明に
-                } else {
-                    btn.style.backgroundColor = '';        // デフォルトに戻す
-                    btn.style.cursor = 'pointer';
-                    btn.style.opacity = '1';
-                }
+            document.querySelectorAll('.rescuePlus[data-type="alive"]').forEach(btn => {
+                if (aliveRescueCount >= 2) btn.classList.add('btn-disabled-look');
+                else btn.classList.remove('btn-disabled-look');
             });
 
-            // 死亡した被災者のボタンスタイル制御（上限1体）
-            deadPlusButtons.forEach(btn => {
-                if (deadRescueCount >= 1) {
-                    btn.style.backgroundColor = '#cccccc';
-                    btn.style.cursor = 'not-allowed';
-                    btn.style.opacity = '0.5';
-                } else {
-                    btn.style.backgroundColor = '';
-                    btn.style.cursor = 'pointer';
-                    btn.style.opacity = '1';
-                }
+            document.querySelectorAll('.rescuePlus[data-type="dead"]').forEach(btn => {
+                if (deadRescueCount >= 1) btn.classList.add('btn-disabled-look');
+                else btn.classList.remove('btn-disabled-look');
             });
+
+            updateRescueMultiplierUI(); // ＋押した瞬間に反映
         }
 
-        // ========================================
-        // 被災者救助乗数の計算
-        // 競技ルールに基づいた複雑な計算ロジック
-        // ========================================
+        document.querySelectorAll('.rescuePlus').forEach(btn => {
+            onTap(btn, () => {
+                const type = btn.getAttribute('data-type');
+                if (type === "alive" && aliveRescueCount < 2) aliveRescueCount++;
+                else if (type === "dead" && deadRescueCount < 1) deadRescueCount++;
+                else if (type === "stop") rescueStopCount++;
+                updateRescueDisplay();
+            });
+        });
 
-        // 被災者救助乗数 = ((SLVR)+(EZLP))_1 × ((SLVR)+(EZLP))_2 × ((SDVR)+(EZLP))
-        // SLVR: 生きている被災者救助成功（各成功ごとに 1.4 を掛ける）
-        // SDVR: 死亡した被災者救助成功（生きている被災者両方が既に救助されている場合のみ 1.4 を掛ける）
-        // EZLP: 各救助ゾーン停止回数1回につき -0.05 を加える
-        // 救助成功がなければ乗数は1、最低でも1.25は保証
-        // 
-        // ※ 被災者救助の倍数を変更する場合はここを修正
-        function getRescueMultiplier() {
-            // 「救助できた」ボタンが押されていない場合は乗数1
-            if (!rescueApplied) return 1;
+        document.querySelectorAll('.rescueMinus').forEach(btn => {
+            onTap(btn, () => {
+                const type = btn.getAttribute('data-type');
+                if (type === "alive" && aliveRescueCount > 0) aliveRescueCount--;
+                else if (type === "dead" && deadRescueCount > 0) deadRescueCount--;
+                else if (type === "stop" && rescueStopCount > 0) rescueStopCount--;
+                updateRescueDisplay();
+            });
+        });
 
-            // 救助ゾーン停止によるペナルティ計算
-            let ezlp = -0.05 * rescueStopCount;
-            let factors = []; // 乗数要素を格納する配列
+        updateRescueDisplay();
 
-            // 生きている被災者の救助成功（最大2体まで）
-            for (let i = 0; i < Math.min(aliveRescueCount, 2); i++) {
-                factors.push(1.4 + ezlp); // 基本1.4にペナルティを加算
+        /******************************************************************
+         * 8) スタート点 / ゴール点（見やすいトグル）
+         ******************************************************************/
+        function toggleStartPoint() {
+            startPointAcquired = !startPointAcquired;
+            startPoint = startPointAcquired ? 5 : 0;
+            const btn = document.getElementById('addStartButton');
+            setBigButtonState(btn, startPointAcquired, "スタート点獲得", "スタート点獲得済み（5点）");
+        }
+        onTap(document.getElementById('addStartButton'), toggleStartPoint);
+
+        function calcGoalByMistakes() {
+            const totalMistakes = segmentsData.reduce((sum, seg) => sum + (seg.mistakes || 0), 0);
+            return Math.max(0, 60 - (totalMistakes * 5));
+        }
+
+        function updateGoalPreview() {
+            const preview = document.getElementById('goalPointPreview');
+            if (!segmentsData || segmentsData.length === 0) {
+                preview.textContent = goalPointAcquired ? `ゴール点: ${goalPoints}点（確定）` : "ゴール点: 未確定";
+                return;
             }
 
-            // 死亡した被災者の救助成功（生きている被災者2体の救助完了後のみ有効）
+            const predicted = calcGoalByMistakes();
+            if (goalPointAcquired) {
+                preview.textContent = `ゴール点: ${goalPoints}点（確定） / 参考: いま計算すると ${predicted}点`;
+            } else {
+                preview.textContent = `ゴール点: 未確定（いま計算すると ${predicted}点）`;
+            }
+        }
+
+        function toggleGoalPoint() {
+            goalPointAcquired = !goalPointAcquired;
+            const btn = document.getElementById('goalToggleButton');
+
+            if (goalPointAcquired) {
+                goalPoints = calcGoalByMistakes();
+                stopTimer();
+            } else {
+                goalPoints = 0;
+            }
+
+            setBigButtonState(btn, goalPointAcquired, "ゴール点獲得", `ゴール点獲得済み（${goalPoints}点）`);
+            updateGoalPreview();
+        }
+        onTap(document.getElementById('goalToggleButton'), toggleGoalPoint);
+
+        /******************************************************************
+         * 9) 救助完了（トグル式）
+         ******************************************************************/
+        function toggleRescueDone() {
+            rescueApplied = !rescueApplied;
+            const btn = document.getElementById('rescueToggleButton');
+            setBigButtonState(btn, rescueApplied, "救助完了", "救助完了済み（乗数適用）");
+            updateRescueMultiplierUI();
+        }
+        onTap(document.getElementById('rescueToggleButton'), toggleRescueDone);
+
+        // 初期表示（ボタン状態）
+        setBigButtonState(document.getElementById('addStartButton'), startPointAcquired, "スタート点獲得", "スタート点獲得済み（5点）");
+        setBigButtonState(document.getElementById('goalToggleButton'), goalPointAcquired, "ゴール点獲得", `ゴール点獲得済み（${goalPoints}点）`);
+        setBigButtonState(document.getElementById('rescueToggleButton'), rescueApplied, "救助完了", "救助完了済み（乗数適用）");
+        updateGoalPreview();
+
+        /******************************************************************
+         * 10) 乗数（プレビュー対応）
+         ******************************************************************/
+        function calcRescueMultiplierForPreview() {
+            const ezlp = -0.05 * rescueStopCount;
+            const factors = [];
+
+            for (let i = 0; i < Math.min(aliveRescueCount, 2); i++) {
+                factors.push(1.4 + ezlp);
+            }
+
             if (aliveRescueCount >= 2) {
                 for (let i = 0; i < deadRescueCount; i++) {
                     factors.push(1.4 + ezlp);
                 }
             }
 
-            // 全ての要素を掛け合わせて最終乗数を計算
-            let multiplier = factors.reduce((acc, val) => acc * val, 1);
-
-            // 最低乗数1.25を保証
+            let multiplier = factors.reduce((acc, v) => acc * v, 1);
             if (multiplier < 1.25) multiplier = 1.25;
-
             return multiplier;
         }
 
-        // ========================================
-        // 採点結果の表示とファイル保存
-        // ========================================
+        function getRescueMultiplier() {
+            if (!rescueApplied) return 1;
+            return calcRescueMultiplierForPreview();
+        }
 
-        // 最後の採点結果を保存する変数（ダウンロード用）
-        let lastScoreData = "";
-        let lastFinalScore = "0";
+        function updateRescueMultiplierUI() {
+            const valueEl = document.getElementById('rescueMultiplierValue');
+            const noteEl = document.getElementById('rescueMultiplierNote');
+            if (!valueEl || !noteEl) return;
 
-        // メインの採点計算処理
+            const preview = calcRescueMultiplierForPreview();
+
+            if (rescueApplied) {
+                valueEl.textContent = "×" + preview.toFixed(2);
+                noteEl.textContent = "※救助倍率：適用中";
+            } else {
+                valueEl.textContent = "×1.00";
+                noteEl.textContent = `※救助完了をONにすると → ×${preview.toFixed(2)}（適用予定）`;
+            }
+        }
+
+        updateRescueMultiplierUI();
+
+        /******************************************************************
+         * 11) 採点（計算 + 表示 + 保存）
+         ******************************************************************/
+        const displayNameMap = {
+            gap: "ギャップ",
+            bump: "スピードバンプ",
+            intersection: "交差点",
+            deadend: "行き止まり",
+            ramp: "傾斜路",
+            obstacle: "障害物",
+            seesaw: "シーソー"
+        };
+
+        function kanjiTileName(i) {
+            if (i === 0) return "(一)まで";
+            return `(${kanjiOf(i)})まで`;
+        }
+
+        function statusTextForScore(status) {
+            if (status === 'arrived') return "";
+            if (status === 'notarrived') return " (スキップ)";
+            return " (未選択)";
+        }
+
         function calculateScore() {
-            // セグメント（チェックポイント間）の得点計算
-            let totalSegmentScore = 0;
-            let segmentResultHTML = "<h2>【各チェックポイントの点数】</h2>";
-
-            // チーム名を取得（空の場合は"未入力"）
             const teamName = document.getElementById('teamName').value.trim() || "未入力";
-            let segmentResultText = "=== レスキューライン 採点結果 ===\n";
-            segmentResultText += "チーム名: " + teamName + "\n\n【各チェックポイントの点数】\n";
 
-            // セグメント数を計算（ゴール区間を除外するかチェック）
-            const segCount = segmentsData.length;
-            let countableSegments = segCount;
-            if (numCheckpoints > 0) {
-                countableSegments = segCount - 1; // ゴール区間は別計算
+            const tileCount = segmentsData.length;
+            let countableTiles = tileCount;
+            if (numCheckpoints > 0) countableTiles = tileCount - 1;
+
+            // ★ タイル点
+            let totalTileScore = 0;
+            let tileResultHTML = "<h2>【各タイル点（チェックポイント）の点数】</h2>";
+
+            let text = "=== レスキューライン 採点結果 ===\n";
+            text += `チーム名: ${teamName}\n\n【各タイル点（チェックポイント）の点数】\n`;
+
+            for (let i = 0; i < countableTiles; i++) {
+                let pointPerTile = 0;
+                let tileScore = 0;
+
+                if (segmentsData[i].status === 'arrived') {
+                    const m = segmentsData[i].mistakes || 0;
+                    if (m === 0) pointPerTile = 5;
+                    else if (m === 1) pointPerTile = 3;
+                    else if (m === 2) pointPerTile = 1;
+                    else pointPerTile = 0;
+
+                    tileScore = (segmentsData[i].tiles || 0) * pointPerTile;
+                }
+
+                totalTileScore += tileScore;
+                const tileName = kanjiTileName(i);
+                const stText = statusTextForScore(segmentsData[i].status);
+
+                tileResultHTML += `<p>${tileName} : ${tileScore} 点 (タイル数：${segmentsData[i].tiles} × ${pointPerTile}点)${stText}</p>`;
+                text += `${tileName} : ${tileScore} 点 (タイル数：${segmentsData[i].tiles} × ${pointPerTile}点)${stText}\n`;
             }
 
-            // 各セグメントの得点を計算
-            for (let i = 0; i < countableSegments; i++) {
-                let pointPerTile = 0; // 1マスあたりの得点
-                let segScore = 0;     // このセグメントの総得点
-
-                // 到着していない場合は得点0
-                if (segmentsData[i].arrived) {
-                    // 進行停止回数に応じて1マスあたりの得点を決定
-                    if (segmentsData[i].mistakes === 0) pointPerTile = 5;      // ミスなし: 5点/マス
-                    else if (segmentsData[i].mistakes === 1) pointPerTile = 3; // 1回停止: 3点/マス
-                    else if (segmentsData[i].mistakes === 2) pointPerTile = 1; // 2回停止: 1点/マス
-                    else pointPerTile = 0;                                     // 3回以上停止: 0点/マス
-
-                    segScore = (segmentsData[i].tiles || 0) * pointPerTile;
-                }
-
-                totalSegmentScore += segScore;
-                // セグメント名を生成（漢数字を使用）
-                let segName = "";
-                if (i === 0) {
-                    segName = "(一)まで";
-                }
-                else {
-                    const kanjiNumbers = ["一", "二", "三", "四", "五", "六", "七", "八", "九", "十"];
-                    segName = "(" + (kanjiNumbers[i] || i) + "）まで";
-                }
-
-                // 未到着の場合の表示テキスト
-                const statusText = segmentsData[i].arrived ? "" : " (未到着)";
-
-                // HTML形式とテキスト形式で結果を記録
-                segmentResultHTML += "<p>" + segName + " : " + segScore + " 点 (マス数：" + segmentsData[i].tiles + " × " + pointPerTile + "点)" + statusText + "</p>";
-                segmentResultText += segName + " : " + segScore + " 点 (マス数：" + segmentsData[i].tiles + " × " + pointPerTile + "点)" + statusText + "\n";
-            }
-
-            // 障害物の得点計算
             let totalObstacleScore = 0;
             let obstacleResultHTML = "<h2>【各障害物の点数】</h2>";
-            segmentResultText += "\n【各障害物の点数】\n";
+            text += "\n【各障害物の点数】\n";
 
-            // 各種障害物の得点を計算
-            obstacleTypes.forEach(function (type) {
-                const count = obstacleCounts[type] || 0;        // カウント数
-                const pts = obstaclePoints[type];               // 1個あたりの得点
-                const score = count * pts;                      // 総得点
+            obstacleTypes.forEach(type => {
+                const count = obstacleCounts[type] || 0;
+                const pts = obstaclePoints[type];
+                const score = count * pts;
                 totalObstacleScore += score;
 
-                // 障害物の表示名を決定
-                let displayName = "";
-                switch (type) {
-                    case "gap": displayName = "ギャップ"; break;
-                    case "bump": displayName = "スピードバンプ"; break;
-                    case "intersection": displayName = "交差点"; break;
-                    case "deadend": displayName = "行き止まり"; break;
-                    case "ramp": displayName = "傾斜路"; break;
-                    case "obstacle": displayName = "障害物"; break;
-                    case "seesaw": displayName = "シーソー"; break;
-                    default: displayName = type;
-                }
-
-                // HTML形式とテキスト形式で結果を記録
-                obstacleResultHTML += "<p>" + displayName + " : " + score + " 点 (回数：" + (obstacleCounts[type] || 0) + " × " + pts + "点)</p>";
-                segmentResultText += displayName + " : " + score + " 点 (回数：" + (obstacleCounts[type] || 0) + " × " + pts + "点)\n";
+                const name = displayNameMap[type] || type;
+                obstacleResultHTML += `<p>${name} : ${score} 点 (回数：${count} × ${pts}点)</p>`;
+                text += `${name} : ${score} 点 (回数：${count} × ${pts}点)\n`;
             });
 
-            // 進行停止の合計数を計算（ゴール点計算に使用）
-            let totalMistakes = segmentsData.reduce((sum, seg) => sum + (seg.mistakes || 0), 0);
+            const totalMistakes = segmentsData.reduce((sum, seg) => sum + (seg.mistakes || 0), 0);
 
-            // 基本得点 = スタート点 + セグメント合計 + 障害物合計 + ゴール点
-            let baseScore = startPoint + totalSegmentScore + totalObstacleScore + goalPoints;
+            // ★ 基本得点 = スタート点 + タイル点合計 + 障害物合計 + ゴール点
+            const baseScore = startPoint + totalTileScore + totalObstacleScore + goalPoints;
+            const rescueMult = getRescueMultiplier();
+            const finalScore = baseScore * rescueMult;
 
-            // 得点内訳のHTML表示を作成
-            let breakdownHTML = "<div style='text-align: center; font-weight: bold;'>";
+            let breakdownHTML = "<div style='text-align:center; font-weight:bold;'>";
             breakdownHTML += "<p>合計内訳</p>";
-            breakdownHTML += "<p>進行停止合計数 : " + totalMistakes + "回</p>";
-            breakdownHTML += "<p>ゴール点計算 : 60 - (" + totalMistakes + " × 5) = " + goalPoints + "点</p>";
-            breakdownHTML += "<p>スタート点 ＋ セグメント合計 ＋ 障害物合計 ＋ ゴール点 = 総合得点</p>";
-            breakdownHTML += "<p>　　" + startPoint + "点 ＋ " + totalSegmentScore + "点 ＋ " + totalObstacleScore + "点 ＋ " + goalPoints + "点 = " + baseScore + "点</p>";
-            breakdownHTML += "<p>被災者救助乗数 : " + getRescueMultiplier().toFixed(2) + "</p>";
+            breakdownHTML += `<p>進行停止合計数 : ${totalMistakes}回</p>`;
+            breakdownHTML += `<p>ゴール点: ${goalPointAcquired ? `${goalPoints}点（確定）` : `未確定（現在計算: ${calcGoalByMistakes()}点）`}</p>`;
+            breakdownHTML += "<p>スタート点 ＋ タイル点合計 ＋ 障害物合計 ＋ ゴール点 = 総合得点</p>";
+            breakdownHTML += `<p>　　${startPoint}点 ＋ ${totalTileScore}点 ＋ ${totalObstacleScore}点 ＋ ${goalPoints}点 = ${baseScore}点</p>`;
+            breakdownHTML += `<p>被災者救助乗数 : ${rescueMult.toFixed(2)}</p>`;
             breakdownHTML += "</div>";
 
-            // テキスト形式にも被災者救助乗数を追加
-            segmentResultText += "被災者救助乗数 : " + getRescueMultiplier().toFixed(2) + "\n";
+            const finalScoreHTML = `<div style='text-align:center; font-size:2em; font-weight:bold; margin-top:10px;'>${finalScore.toFixed(0)}点</div>`;
 
-            // 最終得点 = 基本得点 × 被災者救助乗数
-            let finalScore = baseScore * getRescueMultiplier();
-            let finalScoreHTML = "<div style='text-align: center; font-size: 2em; font-weight: bold; margin-top: 10px;'>" + finalScore.toFixed(0) + "点</div>";
+            text += `被災者救助乗数 : ${rescueMult.toFixed(2)}\n`;
 
-            // 被災者救助の詳細もテキストに追加
+            text += "\n【被災者救助詳細】\n";
             if (rescueApplied) {
-                segmentResultText += "\n【被災者救助詳細】\n";
                 const appliedAlive = Math.min(aliveRescueCount, 2);
                 const appliedDead = (aliveRescueCount >= 2) ? deadRescueCount : 0;
-
-                segmentResultText += "生きている被災者救助成功 : " + aliveRescueCount + "回 (得点適用: " + appliedAlive + "回)\n";
-                segmentResultText += "死亡した被災者救助成功 : " + deadRescueCount + "回 (得点適用: " + appliedDead + "回)\n";
+                text += `救助完了: ON（乗数適用）\n`;
+                text += `生きている被災者救助成功 : ${aliveRescueCount}回 (得点適用: ${appliedAlive}回)\n`;
+                text += `死亡した被災者救助成功 : ${deadRescueCount}回 (得点適用: ${appliedDead}回)\n`;
                 if (deadRescueCount > 0 && aliveRescueCount < 2) {
-                    segmentResultText += "※死亡した被災者は生きている被災者2体救助後のみ得点適用\n";
+                    text += "※死亡した被災者は生きている被災者2体救助後のみ得点適用\n";
                 }
-                segmentResultText += "救助ゾーン進行停止回数 : " + rescueStopCount + "回\n";
+                text += `救助ゾーン進行停止回数 : ${rescueStopCount}回\n`;
+            } else {
+                text += "救助完了: OFF（乗数未適用）\n";
+                text += `生きている被災者救助成功 : ${aliveRescueCount}回\n`;
+                text += `死亡した被災者救助成功 : ${deadRescueCount}回\n`;
+                text += `救助ゾーン進行停止回数 : ${rescueStopCount}回\n`;
             }
 
-            // タイマーの残り時間を追加
-            let remainingMinutes = Math.floor(totalTime / 60);
-            let remainingSeconds = totalTime % 60;
-            remainingMinutes = remainingMinutes < 10 ? "0" + remainingMinutes : remainingMinutes;
-            remainingSeconds = remainingSeconds < 10 ? "0" + remainingSeconds : remainingSeconds;
-            segmentResultText += "\n【残り時間】\n" + remainingMinutes + ":" + remainingSeconds + "\n";
+            // ★残り時間は出力しない（要望対応）
 
-            segmentResultText += "\n【最終得点】\n" + finalScore.toFixed(0) + "点\n";
+            text += `\n【最終得点】\n${finalScore.toFixed(0)}点\n`;
 
-            // 合計内訳を最後に移動
-            segmentResultText += "\n【合計内訳】\n";
-            segmentResultText += "進行停止合計数 : " + totalMistakes + "回\n";
-            segmentResultText += "ゴール点計算 : 60 - (" + totalMistakes + " × 5) = " + goalPoints + "点\n";
-            segmentResultText += "スタート点 ＋ セグメント合計 ＋ 障害物合計 ＋ ゴール点 = 総合得点\n";
-            segmentResultText += "　　" + startPoint + "点 ＋ " + totalSegmentScore + "点 ＋ " + totalObstacleScore + "点 ＋ " + goalPoints + "点 = " + baseScore + "点\n";
-            segmentResultText += "被災者救助乗数 : " + getRescueMultiplier().toFixed(2) + "\n";
+            text += "\n【合計内訳】\n";
+            text += `進行停止合計数 : ${totalMistakes}回\n`;
+            text += `ゴール点計算 : 60 - (${totalMistakes} × 5) = ${goalPoints}点\n`;
+            text += "スタート点 ＋ タイル点合計 ＋ 障害物合計 ＋ ゴール点 = 総合得点\n";
+            text += `　　${startPoint}点 ＋ ${totalTileScore}点 ＋ ${totalObstacleScore}点 ＋ ${goalPoints}点 = ${baseScore}点\n`;
+            text += `被災者救助乗数 : ${rescueMult.toFixed(2)}\n`;
 
-            // 採点日時を追加
             const now = new Date();
-            const dateStr = now.getFullYear() + "年" + (now.getMonth() + 1) + "月" + now.getDate() + "日 " +
-                now.getHours() + ":" + String(now.getMinutes()).padStart(2, '0');
-            segmentResultText += "\n採点日時 : " + dateStr + "\n";
+            const dateStr = `${now.getFullYear()}年${now.getMonth() + 1}月${now.getDate()}日 ${now.getHours()}:${pad2(now.getMinutes())}`;
+            text += `\n採点日時 : ${dateStr}\n`;
 
-            let resultHTML = segmentResultHTML + obstacleResultHTML + breakdownHTML + finalScoreHTML;
-            document.getElementById('result').innerHTML = resultHTML;
+            document.getElementById('result').innerHTML =
+                tileResultHTML + obstacleResultHTML + breakdownHTML + finalScoreHTML;
 
-            // 採点データを保存してダウンロードボタンを有効化
-            lastScoreData = segmentResultText;
+            lastScoreData = text;
             lastFinalScore = finalScore.toFixed(0);
             document.getElementById('downloadScore').disabled = false;
             document.getElementById('downloadPDF').disabled = false;
 
-            // PDFファイルとして自動保存
-            saveScoreAsPDF(segmentResultText, finalScore.toFixed(0));
+            // PDF自動保存
+            saveScoreAsPDF(lastFinalScore);
         }
 
+        onTap(document.getElementById('calcScore'), calculateScore);
+
+        /******************************************************************
+         * 12) TXT保存
+         ******************************************************************/
         function saveScoreAsText(textContent, finalScore) {
             const now = new Date();
-            const dateStr = now.getFullYear() + String(now.getMonth() + 1).padStart(2, '0') + String(now.getDate()).padStart(2, '0') +
-                "_" + String(now.getHours()).padStart(2, '0') + String(now.getMinutes()).padStart(2, '0');
+            const dateStr = `${now.getFullYear()}${pad2(now.getMonth() + 1)}${pad2(now.getDate())}_${pad2(now.getHours())}${pad2(now.getMinutes())}`;
 
-            // チーム名を取得してファイル名に含める
             const teamName = document.getElementById('teamName').value.trim();
-            let filename;
-            if (teamName) {
-                filename = "RCJ採点結果_" + teamName + "_" + finalScore + "点_" + dateStr + ".txt";
-            } else {
-                filename = "RCJ採点結果_" + finalScore + "点_" + dateStr + ".txt";
-            }
+            const filename = teamName
+                ? `RCJ採点結果_${teamName}_${finalScore}点_${dateStr}.txt`
+                : `RCJ採点結果_${finalScore}点_${dateStr}.txt`;
 
             const blob = new Blob([textContent], { type: 'text/plain;charset=utf-8' });
             const url = window.URL.createObjectURL(blob);
@@ -1080,126 +1091,344 @@
             window.URL.revokeObjectURL(url);
         }
 
-        // PDFダウンロード機能（html2pdf使用で日本語対応）
-        // PDFダウンロード機能（html2pdf使用で日本語対応）
-        // PDFダウンロード機能（html2pdf使用で日本語対応）
-        // ※この関数をそのまま置き換えてください
-        function saveScoreAsPDF(textContent, finalScore) {
-            // PDF全体のコンテナ
-            const pdfContent = document.createElement('div');
-            pdfContent.style.fontFamily = '"游ゴシック", "Yu Gothic", "メイリオ", Meiryo, "ヒラギノ角ゴ Pro W3", "Hiragino Kaku Gothic Pro", Arial, sans-serif';
-            pdfContent.style.fontSize = '16px';
-            pdfContent.style.lineHeight = '1.5';
-            pdfContent.style.color = 'black';
-            pdfContent.style.backgroundColor = 'white';
-            pdfContent.style.width = '100%';
-            pdfContent.style.maxWidth = '200mm';   // ← 幅を内側に（右端が切れないように）
-            pdfContent.style.margin = '0 auto';    // ← センタリング
-            pdfContent.style.padding = '4mm 6mm';  // ← 内側余白（右側を広めに確保）
-            pdfContent.style.boxSizing = 'border-box';
+        function downloadLastScore() {
+            if (lastScoreData) saveScoreAsText(lastScoreData, lastFinalScore);
+        }
+        onTap(document.getElementById('downloadScore'), downloadLastScore);
 
-            // サイン欄を“下の方”に寄せるためのレイアウト設定
-            pdfContent.style.display = 'flex';
-            pdfContent.style.flexDirection = 'column';
-            pdfContent.style.minHeight = '270mm';  // A4(297mm)から上下余白を引いた目安
+        /******************************************************************
+         * 13) PDF保存（1枚に収める：内訳も全部書く版）
+         *    - タイル点内訳（コンパクト）
+         *    - 障害物内訳（コンパクト）
+         *    - 救助状況（ON/OFF含む）
+         *    - 署名欄あり
+         ******************************************************************/
+        function saveScoreAsPDF(finalScore) {
+            const teamName = document.getElementById('teamName').value.trim() || '未入力';
 
-            // タイトル
-            const title = document.createElement('h1');
-            title.textContent = 'レスキューライン 採点結果';
-            title.style.textAlign = 'center';
-            title.style.fontSize = '20px';
-            title.style.margin = '0 0 8px 0';
-            title.style.fontWeight = 'bold';
+            const now = new Date();
+            const dateLine = `${now.getFullYear()}年${now.getMonth() + 1}月${now.getDate()}日 ${pad2(now.getHours())}:${pad2(now.getMinutes())}`;
 
-            // 本文ラッパ（ここに採点テキストを流し込む）
-            const contentWrap = document.createElement('div');
+            // ====== ここで計算を再作成（PDF用） ======
+            const tileCount = segmentsData.length;
+            let countableTiles = tileCount;
+            if (numCheckpoints > 0) countableTiles = tileCount - 1;
 
-            // テキスト → 段落
-            const lines = textContent.split('\n');
-            lines.forEach((line, index) => {
-                if (line.trim() !== '') {
-                    const p = document.createElement('p');
-                    p.textContent = line;
-                    p.style.margin = '1px 0';
-                    p.style.padding = '0';
-                    p.style.fontSize = '14px';
-                    p.style.lineHeight = '1.3';
-                    p.style.wordWrap = 'break-word';
-                    p.style.overflowWrap = 'break-word';
+            const tileRows = [];
+            let totalTileScore = 0;
 
-                    // セクションヘッダー風
-                    if (line.includes('===') || (line.includes('【') && line.includes('】'))) {
-                        p.style.fontWeight = 'bold';
-                        p.style.fontSize = '16px';
-                        p.style.marginTop = '5px';
-                        p.style.marginBottom = '3px';
-                        if (index > 0) p.style.borderTop = '1px solid #ddd';
-                        p.style.paddingTop = '2px';
-                    }
+            for (let i = 0; i < countableTiles; i++) {
+                const seg = segmentsData[i];
+                let pointPerTile = 0;
+                let tileScore = 0;
 
-                    // 最終得点を強調
-                    if (line.includes('最終得点')) {
-                        p.style.fontSize = '18px';
-                        p.style.fontWeight = 'bold';
-                        p.style.textAlign = 'center';
-                        p.style.marginTop = '8px';
-                        p.style.backgroundColor = '#f0f0f0';
-                        p.style.padding = '5px';
-                        p.style.borderRadius = '3px';
-                    }
-
-                    contentWrap.appendChild(p);
+                if (seg.status === 'arrived') {
+                    const m = seg.mistakes || 0;
+                    if (m === 0) pointPerTile = 5;
+                    else if (m === 1) pointPerTile = 3;
+                    else if (m === 2) pointPerTile = 1;
+                    else pointPerTile = 0;
+                    tileScore = (seg.tiles || 0) * pointPerTile;
                 }
+
+                totalTileScore += tileScore;
+                tileRows.push({
+                    name: kanjiTileName(i),
+                    tiles: seg.tiles || 0,
+                    pt: pointPerTile,
+                    score: tileScore,
+                    status: seg.status
+                });
+            }
+
+            const obsRows = [];
+            let totalObstacleScore = 0;
+            obstacleTypes.forEach(type => {
+                const count = obstacleCounts[type] || 0;
+                const pts = obstaclePoints[type];
+                const score = count * pts;
+                totalObstacleScore += score;
+                obsRows.push({
+                    name: displayNameMap[type] || type,
+                    count,
+                    pts,
+                    score
+                });
             });
 
-            // 署名セクション（ページ下部に来やすい設定）
+            const totalMistakes = segmentsData.reduce((sum, seg) => sum + (seg.mistakes || 0), 0);
+            const baseScore = startPoint + totalTileScore + totalObstacleScore + goalPoints;
+
+            const rescuePreview = calcRescueMultiplierForPreview();
+            const rescueMult = getRescueMultiplier(); // ONなら preview, OFFなら1
+            const rescueStatusText = rescueApplied ? "ON（適用）" : "OFF（未適用）";
+
+            // ====== PDF DOM組み立て ======
+            const pdfContent = document.createElement('div');
+            pdfContent.style.fontFamily = '"游ゴシック","Yu Gothic","メイリオ",Meiryo,"ヒラギノ角ゴ Pro W3","Hiragino Kaku Gothic Pro",Arial,sans-serif';
+            pdfContent.style.color = '#111';
+            pdfContent.style.background = '#fff';
+            pdfContent.style.width = '100%';
+            pdfContent.style.maxWidth = '200mm';
+            pdfContent.style.margin = '0 auto';
+            pdfContent.style.padding = '6mm 7mm';
+            pdfContent.style.boxSizing = 'border-box';
+
+            pdfContent.style.display = 'flex';
+            pdfContent.style.flexDirection = 'column';
+            pdfContent.style.minHeight = '270mm';
+
+            // Header
+            const header = document.createElement('div');
+            header.style.display = 'flex';
+            header.style.justifyContent = 'space-between';
+            header.style.alignItems = 'baseline';
+            header.style.marginBottom = '6px';
+
+            const title = document.createElement('div');
+            title.textContent = 'レスキューライン 採点結果';
+            title.style.fontSize = '16px';
+            title.style.fontWeight = '900';
+
+            const meta = document.createElement('div');
+            meta.style.textAlign = 'right';
+            meta.style.fontSize = '10.5px';
+            meta.style.opacity = '0.9';
+            meta.innerHTML =
+                `チーム：<span style="font-weight:900;">${escapeHTML(teamName)}</span><br>` +
+                `採点：${escapeHTML(dateLine)}`;
+
+            header.appendChild(title);
+            header.appendChild(meta);
+
+            // Big score
+            const bigScoreBox = document.createElement('div');
+            bigScoreBox.style.border = '2px solid #111';
+            bigScoreBox.style.borderRadius = '10px';
+            bigScoreBox.style.padding = '8px 10px';
+            bigScoreBox.style.margin = '6px 0 8px';
+            bigScoreBox.style.display = 'flex';
+            bigScoreBox.style.justifyContent = 'space-between';
+            bigScoreBox.style.alignItems = 'center';
+            bigScoreBox.style.background = '#f6f6f6';
+
+            const bigScoreLabel = document.createElement('div');
+            bigScoreLabel.innerHTML = `<div style="font-size:11px; opacity:.85; font-weight:900;">最終得点</div>`;
+
+            const bigScoreValue = document.createElement('div');
+            bigScoreValue.textContent = `${finalScore} 点`;
+            bigScoreValue.style.fontSize = '30px';
+            bigScoreValue.style.fontWeight = '900';
+
+            bigScoreBox.appendChild(bigScoreLabel);
+            bigScoreBox.appendChild(bigScoreValue);
+
+            // Summary
+            const summary = document.createElement('div');
+            summary.style.border = '1px solid #ddd';
+            summary.style.borderRadius = '10px';
+            summary.style.padding = '8px 10px';
+            summary.style.marginBottom = '8px';
+
+            const summaryTitle = document.createElement('div');
+            summaryTitle.textContent = '合計内訳（サマリー）';
+            summaryTitle.style.fontWeight = '900';
+            summaryTitle.style.marginBottom = '6px';
+            summaryTitle.style.fontSize = '12px';
+
+            const summaryGrid = document.createElement('div');
+            summaryGrid.style.display = 'grid';
+            summaryGrid.style.gridTemplateColumns = '1fr 1fr';
+            summaryGrid.style.gap = '6px 10px';
+            summaryGrid.style.fontSize = '11px';
+
+            const items = [
+                ['スタート点', `${startPoint}点`],
+                ['ゴール点', `${goalPoints}点`],
+                ['障害物合計', `${totalObstacleScore}点`],
+                ['タイル点合計', `${totalTileScore}点`],
+                ['進行停止合計', `${totalMistakes}回`],
+                ['ベース得点', `${baseScore}点`],
+                ['救助完了', rescueStatusText],
+                ['救助倍率', rescueApplied ? `×${rescueMult.toFixed(2)}` : `×1.00（予定: ×${rescuePreview.toFixed(2)}）`],
+            ];
+
+            items.forEach(([k, v]) => {
+                const cell = document.createElement('div');
+                cell.style.border = '1px solid #eee';
+                cell.style.borderRadius = '8px';
+                cell.style.padding = '6px 8px';
+                cell.innerHTML = `<div style="opacity:.75; font-weight:900; font-size:10.5px;">${escapeHTML(k)}</div>
+                        <div style="font-weight:900; font-size:12px; margin-top:2px;">${escapeHTML(v)}</div>`;
+                summaryGrid.appendChild(cell);
+            });
+
+            summary.appendChild(summaryTitle);
+            summary.appendChild(summaryGrid);
+
+            // Details - compact
+            const details = document.createElement('div');
+            details.style.border = '1px solid #ddd';
+            details.style.borderRadius = '10px';
+            details.style.padding = '8px 10px';
+            details.style.marginBottom = '8px';
+
+            const detailsTitle = document.createElement('div');
+            detailsTitle.textContent = '内訳（タイル点 / 障害物 / 救助状況）';
+            detailsTitle.style.fontWeight = '900';
+            detailsTitle.style.marginBottom = '6px';
+            detailsTitle.style.fontSize = '12px';
+
+            const detailsGrid = document.createElement('div');
+            detailsGrid.style.display = 'grid';
+            detailsGrid.style.gridTemplateColumns = '1fr 1fr';
+            detailsGrid.style.gap = '8px 10px';
+
+            // Tile list
+            const tileBox = document.createElement('div');
+            tileBox.style.border = '1px solid #eee';
+            tileBox.style.borderRadius = '10px';
+            tileBox.style.padding = '6px 8px';
+
+            const tileTitle = document.createElement('div');
+            tileTitle.textContent = 'タイル点（チェックポイント）';
+            tileTitle.style.fontWeight = '900';
+            tileTitle.style.fontSize = '11px';
+            tileTitle.style.marginBottom = '4px';
+
+            const tileList = document.createElement('div');
+            tileList.style.fontSize = '10.5px';
+            tileList.style.lineHeight = '1.25';
+
+            tileRows.forEach(r => {
+                const st = (r.status === 'arrived') ? '到達' : (r.status === 'notarrived') ? 'スキップ' : '未選択';
+                const line = document.createElement('div');
+                line.textContent = `${r.name}：${r.score}点（${r.tiles}×${r.pt} / ${st}）`;
+                tileList.appendChild(line);
+            });
+
+            const tileSum = document.createElement('div');
+            tileSum.style.marginTop = '4px';
+            tileSum.style.fontWeight = '900';
+            tileSum.style.fontSize = '11px';
+            tileSum.textContent = `タイル点合計：${totalTileScore}点`;
+
+            tileBox.appendChild(tileTitle);
+            tileBox.appendChild(tileList);
+            tileBox.appendChild(tileSum);
+
+            // Obstacle list
+            const obBox = document.createElement('div');
+            obBox.style.border = '1px solid #eee';
+            obBox.style.borderRadius = '10px';
+            obBox.style.padding = '6px 8px';
+
+            const obTitle = document.createElement('div');
+            obTitle.textContent = '障害物';
+            obTitle.style.fontWeight = '900';
+            obTitle.style.fontSize = '11px';
+            obTitle.style.marginBottom = '4px';
+
+            const obList = document.createElement('div');
+            obList.style.fontSize = '10.5px';
+            obList.style.lineHeight = '1.25';
+
+            obsRows.forEach(r => {
+                const line = document.createElement('div');
+                line.textContent = `${r.name}：${r.score}点（${r.count}×${r.pts}）`;
+                obList.appendChild(line);
+            });
+
+            const obSum = document.createElement('div');
+            obSum.style.marginTop = '4px';
+            obSum.style.fontWeight = '900';
+            obSum.style.fontSize = '11px';
+            obSum.textContent = `障害物合計：${totalObstacleScore}点`;
+
+            obBox.appendChild(obTitle);
+            obBox.appendChild(obList);
+            obBox.appendChild(obSum);
+
+            // Rescue status
+            const rsBox = document.createElement('div');
+            rsBox.style.border = '1px solid #eee';
+            rsBox.style.borderRadius = '10px';
+            rsBox.style.padding = '6px 8px';
+            rsBox.style.gridColumn = '1 / span 2';
+
+            const rsTitle = document.createElement('div');
+            rsTitle.textContent = '救助状況';
+            rsTitle.style.fontWeight = '900';
+            rsTitle.style.fontSize = '11px';
+            rsTitle.style.marginBottom = '4px';
+
+            const rsBody = document.createElement('div');
+            rsBody.style.fontSize = '10.5px';
+            rsBody.style.lineHeight = '1.25';
+
+            const appliedAlive = Math.min(aliveRescueCount, 2);
+            const appliedDead = (aliveRescueCount >= 2) ? Math.min(deadRescueCount, 1) : 0;
+
+            rsBody.innerHTML =
+                `<div>救助完了：<b>${escapeHTML(rescueStatusText)}</b></div>` +
+                `<div>生存救助：${aliveRescueCount}（適用:${appliedAlive}） / 死亡救助：${deadRescueCount}（適用:${appliedDead}）</div>` +
+                `<div>救助ゾーン停止：${rescueStopCount}回（-0.05/回）</div>` +
+                `<div>救助倍率：<b>×${rescueApplied ? rescueMult.toFixed(2) : '1.00'}</b>${rescueApplied ? '' : `（ONなら ×${rescuePreview.toFixed(2)}）`}</div>` +
+                `<div style="opacity:.8;">※死亡救助は「生存2体救助後」のみ適用</div>`;
+
+            rsBox.appendChild(rsTitle);
+            rsBox.appendChild(rsBody);
+
+            detailsGrid.appendChild(tileBox);
+            detailsGrid.appendChild(obBox);
+            detailsGrid.appendChild(rsBox);
+
+            details.appendChild(detailsTitle);
+            details.appendChild(detailsGrid);
+
+            // Signature
             const signatureSection = document.createElement('div');
-            signatureSection.style.marginTop = 'auto';            // 余白があれば下へ押し下げる
-            signatureSection.style.pageBreakInside = 'avoid';
-            signatureSection.style.breakInside = 'avoid';
+            signatureSection.style.marginTop = 'auto';
             signatureSection.style.borderTop = '1px solid #ddd';
-            signatureSection.style.paddingTop = '6px';
-            signatureSection.style.padding = '0 4mm';             // ← 署名欄全体を少し内側に
+            signatureSection.style.paddingTop = '8px';
 
             const sigLabel = document.createElement('div');
             sigLabel.textContent = '署名欄';
-            sigLabel.style.fontWeight = 'bold';
-            sigLabel.style.fontSize = '14px';
-            sigLabel.style.margin = '6px 0 4px';
+            sigLabel.style.fontWeight = '900';
+            sigLabel.style.fontSize = '12px';
+            sigLabel.style.margin = '0 0 6px';
 
             const sigBox = document.createElement('div');
             sigBox.style.width = '100%';
-            sigBox.style.height = '180px';         // 大きめの筆記スペース
-            sigBox.style.border = '2px solid #000';
-            sigBox.style.borderRadius = '6px';
-            sigBox.style.backgroundColor = 'white';
+            sigBox.style.height = '95px';
+            sigBox.style.border = '2px solid #111';
+            sigBox.style.borderRadius = '8px';
+            sigBox.style.background = '#fff';
             sigBox.style.boxSizing = 'border-box';
 
             signatureSection.appendChild(sigLabel);
             signatureSection.appendChild(sigBox);
 
-            // 構成を組み立て
-            pdfContent.appendChild(title);
-            pdfContent.appendChild(contentWrap);
+            // Assemble
+            pdfContent.appendChild(header);
+            pdfContent.appendChild(bigScoreBox);
+            pdfContent.appendChild(summary);
+            pdfContent.appendChild(details);
             pdfContent.appendChild(signatureSection);
 
-            // ファイル名
-            const now = new Date();
-            const dateStr = now.getFullYear() + "." + (now.getMonth() + 1) + "." + now.getDate() +
-                "_" + String(now.getHours()).padStart(2, '0') + "." + String(now.getMinutes()).padStart(2, '0');
-
-            const teamName = document.getElementById('teamName').value.trim();
+            // File name
+            const dateStr = `${now.getFullYear()}.${now.getMonth() + 1}.${now.getDate()}_${pad2(now.getHours())}.${pad2(now.getMinutes())}`;
             const filename = teamName
                 ? `採点表_${finalScore}点_${teamName}_${dateStr}.pdf`
                 : `採点表_${finalScore}点_未入力_${dateStr}.pdf`;
 
-            // html2pdf設定
+            // html2pdf
             const options = {
-                margin: [1.5, 0.5, 0.5, 0.5], // in（上, 右, 下, 左）
-                filename: filename,
+                margin: [8, 10, 8, 10], // pt
+                filename,
                 image: { type: 'jpeg', quality: 0.98 },
                 html2canvas: {
-                    scale: 1.2,
+                    scale: 1.65,
                     useCORS: true,
                     letterRendering: true,
                     scrollX: 0,
@@ -1212,7 +1441,6 @@
                 }
             };
 
-            // 生成してダウンロード
             document.body.appendChild(pdfContent);
             html2pdf().set(options).from(pdfContent).save().then(() => {
                 pdfContent.remove();
@@ -1220,209 +1448,103 @@
                 console.error('PDF生成エラー:', error);
                 pdfContent.remove();
             });
-        }
 
-
-
-        document.getElementById('calcScore').addEventListener('touchstart', function (e) {
-            e.preventDefault(); calculateScore();
-        });
-        document.getElementById('calcScore').addEventListener('click', function () {
-            calculateScore();
-        });
-
-        // ダウンロードボタンの処理
-        document.getElementById('downloadScore').addEventListener('touchstart', function (e) {
-            e.preventDefault(); downloadLastScore();
-        });
-        document.getElementById('downloadScore').addEventListener('click', function () {
-            downloadLastScore();
-        });
-        function downloadLastScore() {
-            if (lastScoreData) {
-                saveScoreAsText(lastScoreData, lastFinalScore);
+            function escapeHTML(str) {
+                return String(str ?? '')
+                    .replaceAll('&', '&amp;')
+                    .replaceAll('<', '&lt;')
+                    .replaceAll('>', '&gt;')
+                    .replaceAll('"', '&quot;')
+                    .replaceAll("'", '&#39;');
             }
         }
 
-        // PDFダウンロードボタンの処理
-        document.getElementById('downloadPDF').addEventListener('touchstart', function (e) {
-            e.preventDefault(); downloadLastScorePDF();
-        });
-        document.getElementById('downloadPDF').addEventListener('click', function () {
-            downloadLastScorePDF();
-        });
         function downloadLastScorePDF() {
-            if (lastScoreData) {
-                saveScoreAsPDF(lastScoreData, lastFinalScore);
-            }
+            if (lastFinalScore) saveScoreAsPDF(lastFinalScore);
         }
+        onTap(document.getElementById('downloadPDF'), downloadLastScorePDF);
 
-        // プラスゴール点獲得ボタンの処理
-        let goalPoints = 0;
-        document.getElementById('plusGoalButton').addEventListener('touchstart', function (e) {
-            e.preventDefault(); addGoalPoints();
-        });
-        document.getElementById('plusGoalButton').addEventListener('click', function () {
-            addGoalPoints();
-        });
-        function addGoalPoints() {
-            let totalMistakes = segmentsData.reduce((sum, seg) => sum + (seg.mistakes || 0), 0);
-            let calcGoal = 60 - (totalMistakes * 5);
-            if (calcGoal < 0) calcGoal = 0;
-            goalPoints = calcGoal;
-
-            // ゴール到達時にタイマーを停止
-            stopTimer();
-
-            document.getElementById('plusGoalButton').disabled = true;
-        }
-
-        // スタート点獲得ボタンの処理
-        document.getElementById('addStartButton').addEventListener('touchstart', function (e) {
-            e.preventDefault(); addStartPoint();
-        });
-        document.getElementById('addStartButton').addEventListener('click', function () {
-            addStartPoint();
-        });
-        function addStartPoint() {
-            startPointAcquired = !startPointAcquired;
-            const button = document.getElementById('addStartButton');
-
-            if (startPointAcquired) {
-                startPoint = 5;
-                button.textContent = 'スタート点獲得済み';
-                button.style.backgroundColor = '#4CAF50';
-                button.disabled = false;
-            } else {
-                startPoint = 0;
-                button.textContent = 'スタート点獲得';
-                button.style.backgroundColor = '#2196F3';
-                button.disabled = false;
-            }
-        }
-
-        // 救助成功ボタンの処理（救助できた場合に押す）
-        document.getElementById('addRescueButton').addEventListener('touchstart', function (e) {
-            e.preventDefault(); applyRescueMultiplier();
-        });
-        document.getElementById('addRescueButton').addEventListener('click', function () {
-            applyRescueMultiplier();
-        });
-        function applyRescueMultiplier() {
-            rescueApplied = true;
-            document.getElementById('addRescueButton').disabled = true;
-        }
-
-        document.getElementById('resetPartial').addEventListener('touchstart', function (e) {
-            e.preventDefault(); resetPartial();
-        });
-        document.getElementById('resetPartial').addEventListener('click', function () {
-            resetPartial();
-        });
+        /******************************************************************
+         * 14) リセット
+         ******************************************************************/
         function resetPartial() {
-            // チェックポイント数とマス数は保持し、ミス回数のみリセット
-            segmentsData.forEach(seg => {
-                seg.mistakes = 0;
-                seg.arrived = false; // 到着状態もリセット
-            });
+            segmentsData.forEach(seg => { seg.mistakes = 0; seg.status = 'none'; });
+            obstacleTypes.forEach(t => obstacleCounts[t] = 0);
 
-            // 障害物カウントをリセット
-            obstacleTypes.forEach(type => { obstacleCounts[type] = 0; });
-
-            // その他の項目をリセット
             goalPoints = 0;
+            goalPointAcquired = false;
+
             startPoint = 0;
             startPointAcquired = false;
+
             aliveRescueCount = 0;
             deadRescueCount = 0;
             rescueStopCount = 0;
             rescueApplied = false;
 
-            // 表示をリセット
-            segmentsData.forEach((seg, i) => {
-                const mistakesDisplay = document.getElementById('mistakesDisplay_' + i);
-                if (mistakesDisplay) {
-                    mistakesDisplay.textContent = '0';
-                }
+            generateTiles(numCheckpoints, segmentsData);
 
-                // 到着ボタンの表示もリセット
-                const arrivalButton = document.getElementById('arrivalButton_' + i);
-                if (arrivalButton) {
-                    arrivalButton.style.backgroundColor = '#2196F3';
-                    arrivalButton.style.border = 'none';
-                    arrivalButton.disabled = false;
-                    arrivalButton.textContent = '到着';
-                }
-
-                // セグメントの枠線と背景色もリセット
-                const segDiv = arrivalButton ? arrivalButton.parentElement : null;
-                if (segDiv) {
-                    segDiv.style.border = '1px solid #ccc';
-                    segDiv.style.backgroundColor = 'white';
-                }
-            });
-
-            obstacleTypes.forEach(type => {
-                document.getElementById(type + "Count").textContent = "0";
-            });
+            obstacleTypes.forEach(t => document.getElementById(t + "Count").textContent = "0");
+            saveObstacles();
 
             document.getElementById('result').innerHTML = "";
-            document.getElementById('plusGoalButton').disabled = false;
-            const startButton = document.getElementById('addStartButton');
-            startButton.disabled = false;
-            startButton.style.backgroundColor = '#2196F3';
-            startButton.style.color = 'white';
-            startButton.textContent = 'スタート点獲得';
-            document.getElementById('addRescueButton').disabled = false;
+
+            setBigButtonState(document.getElementById('addStartButton'), startPointAcquired, "スタート点獲得", "スタート点獲得済み（5点）");
+            setBigButtonState(document.getElementById('goalToggleButton'), goalPointAcquired, "ゴール点獲得", `ゴール点獲得済み（${goalPoints}点）`);
+            setBigButtonState(document.getElementById('rescueToggleButton'), rescueApplied, "救助完了", "救助完了済み（乗数適用）");
+            updateGoalPreview();
+
             document.getElementById('downloadScore').disabled = true;
             document.getElementById('downloadPDF').disabled = true;
-            updateRescueDisplay();
 
-            // 変更を保存
+            updateRescueDisplay();
+            updateRescueMultiplierUI();
             saveSegments();
-            saveObstacles();
         }
 
-        document.getElementById('resetAll').addEventListener('touchstart', function (e) {
-            e.preventDefault(); resetAll();
-        });
-        document.getElementById('resetAll').addEventListener('click', function () {
-            resetAll();
-        });
         function resetAll() {
-            localStorage.removeItem('numCheckpoints');
-            localStorage.removeItem('segmentsData');
-            localStorage.removeItem('obstacleCounts');
-            localStorage.removeItem('arrived'); // 到着状態もクリア
+            localStorage.removeItem(LS_KEYS.numCheckpoints);
+            localStorage.removeItem(LS_KEYS.segmentsData);
+            localStorage.removeItem(LS_KEYS.obstacleCounts);
+
             numCheckpoints = 0;
             segmentsData = [];
-            obstacleTypes.forEach(type => { obstacleCounts[type] = 0; });
+
+            obstacleTypes.forEach(t => obstacleCounts[t] = 0);
+
             goalPoints = 0;
+            goalPointAcquired = false;
+
             startPoint = 0;
             startPointAcquired = false;
+
             aliveRescueCount = 0;
             deadRescueCount = 0;
             rescueStopCount = 0;
             rescueApplied = false;
+
             document.getElementById('numCheckpoints').value = 0;
-            document.getElementById('segments').innerHTML = "";
-            obstacleTypes.forEach(type => {
-                document.getElementById(type + "Count").textContent = "0";
-            });
+            document.getElementById('tiles').innerHTML = "";
+            obstacleTypes.forEach(t => document.getElementById(t + "Count").textContent = "0");
+
             document.getElementById('result').innerHTML = "";
-            document.getElementById('plusGoalButton').disabled = false;
-            const startButton = document.getElementById('addStartButton');
-            startButton.disabled = false;
-            startButton.style.backgroundColor = '#2196F3';
-            startButton.style.color = 'white';
-            startButton.textContent = 'スタート点獲得';
-            document.getElementById('addRescueButton').disabled = false;
+
+            setBigButtonState(document.getElementById('addStartButton'), startPointAcquired, "スタート点獲得", "スタート点獲得済み（5点）");
+            setBigButtonState(document.getElementById('goalToggleButton'), goalPointAcquired, "ゴール点獲得", `ゴール点獲得済み（${goalPoints}点）`);
+            setBigButtonState(document.getElementById('rescueToggleButton'), rescueApplied, "救助完了", "救助完了済み（乗数適用）");
+            updateGoalPreview();
+
             document.getElementById('downloadScore').disabled = true;
             document.getElementById('downloadPDF').disabled = true;
-            updateRescueDisplay();
-        }
-    </script>
 
+            updateRescueDisplay();
+            updateRescueMultiplierUI();
+            resetTimer();
+        }
+
+        onTap(document.getElementById('resetPartial'), resetPartial);
+        onTap(document.getElementById('resetAll'), resetAll);
+    </script>
 </body>
 
 </html>
